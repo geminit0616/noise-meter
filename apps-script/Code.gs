@@ -13,7 +13,7 @@
 const ROSTER = '명단';
 const LOG = '기록';
 const LOG_HEAD = ['받은 시각', '학번', '반', '날짜', '시작', '과목', '방식', '집중(분)', '뽀모도로', '자리비움(회)', '자리비움(분)', '평균소음(dB)', '기록ID', '확인 필요'];
-const MAX_SESSION_SEC = 4 * 3600;   // 한 번에 4시간 초과 기록은 거부
+const MAX_SESSION_SEC = 16 * 3600;  // 한 번에 16시간 초과 기록만 거부 (주말 장시간 공부는 정상으로 받음)
 const DAILY_FLAG_MIN = 12 * 60;     // 하루 12시간 초과면 '확인 필요' 표시
 const MAX_FAILS = 5;                // 코드 5번 틀리면
 const LOCK_SEC = 600;               // 10분 잠금
