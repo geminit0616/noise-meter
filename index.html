@@ -1,0 +1,537 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<title>조용한 우주 탐사대</title>
+<style>
+/* 조용한 우주 탐사대 — 교실 소음 측정기 (태블릿 단독, 자습 시간용)
+   조용한 시간 = 로켓 연료 → 행성 탐사 / 자유시간 적립 */
+:root{--g:#22c55e;--y:#facc15;--r:#ef4444;--bg:#0b1020;--panel:#151c33;--line:#26304f;--mut:#94a3b8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans KR",sans-serif;background:var(--bg) radial-gradient(1200px 600px at 80% -10%,#1e2a5a 0,transparent 60%);color:#fff;height:100vh;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;gap:12px}
+.title{font-size:22px;font-weight:800;display:flex;align-items:center;gap:12px;white-space:nowrap}
+#badge{font-size:17px;font-weight:700;padding:6px 12px;border-radius:999px;background:#2a3355;color:#cbd5e1}
+#badge.on{background:#dc2626;color:#fff}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+button,select,input[type=number]{font:inherit;font-size:18px;padding:10px 16px;border:0;border-radius:12px;background:#2a3355;color:#fff;min-height:44px}
+select{min-width:110px}
+#go{background:#16a34a;font-weight:800;min-width:150px}
+#go.stop{background:#dc2626}
+main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;padding:0 4vw;min-height:0}
+#light{flex:none;width:min(46vh,34vw);height:min(46vh,34vw);border-radius:50%;background:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#111;box-shadow:0 0 50px 8px var(--g);transition:background .3s,box-shadow .3s}
+#num{font-size:min(15vh,11vw);font-weight:900;line-height:1}
+#unit{font-size:3.2vh;font-weight:700}
+.side{display:flex;flex-direction:column;gap:1.8vh;width:52vw}
+#msg{font-size:min(6.4vh,3.8vw);font-weight:900;color:var(--g);white-space:nowrap}
+.stats{display:flex;gap:2.6vw}
+.stat{font-size:2.2vh;color:var(--mut);white-space:nowrap}
+.stat b{display:block;color:#fff;font-size:4.2vh}
+.fuel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.frow{display:flex;gap:22px;align-items:baseline;flex-wrap:wrap;font-size:2.2vh;color:var(--mut)}
+.frow b{color:#fff;font-size:3.4vh;margin-left:6px}
+.frow .fx{color:#fdba74}
+.ptrack{position:relative;height:34px}
+.ptrack .bg{position:absolute;left:0;right:0;top:15px;height:6px;border-radius:3px;background:#26304f}
+.ptrack .fill{position:absolute;left:0;top:15px;height:6px;border-radius:3px;background:linear-gradient(90deg,#f97316,#facc15)}
+.ptrack .rkw{position:absolute;top:1px;transform:translateX(-50%);width:52px;transition:left .6s}
+.plabel{display:flex;justify-content:space-between;font-size:2vh;color:var(--mut)}
+.plabel b{color:#fff}
+.warnb{display:none;font-size:2.3vh;font-weight:800;padding:10px 16px;border-radius:12px;line-height:1.35}
+.warnb.c{display:block;background:#3b2f0b;color:#fde68a;border:1px solid #a16207}
+.warnb.w{display:block;background:#7c2d12;color:#ffedd5;border:1px solid #f97316;animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{background:#9a3412}}
+@media (prefers-reduced-motion:reduce){.warnb.w{animation:none}}
+#swov{position:fixed;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:radial-gradient(900px 600px at 50% 30%,#3b1d5e,#0b1020 70%)}
+#swov h1{font-size:min(9vh,7vw);margin:0}
+#swov .sub{font-size:3.2vh;font-weight:700;color:#e9d5ff}
+#swov .note{font-size:2.4vh;color:var(--mut)}
+#swov button{font-size:24px;padding:16px 40px;background:#7c3aed;font-weight:800;margin-top:10px}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:#3b1d5e;color:#e9d5ff;margin-left:6px}
+canvas{width:100%;height:12vh;background:var(--panel);border-radius:14px}
+.rk{width:100%;display:block}
+.rk .flame{transform-origin:12px 16px;animation:fl .18s infinite alternate}
+.rk.idle .flame{display:none}
+@keyframes fl{to{transform:scaleX(1.35)}}
+@media (prefers-reduced-motion:reduce){.rk .flame{animation:none}}
+.ov{position:fixed;inset:0;background:rgba(3,6,16,.8);display:none;align-items:center;justify-content:center;z-index:6}
+.box{background:var(--panel);border:1px solid var(--line);padding:26px;border-radius:18px;width:min(92vw,580px);font-size:19px;max-height:94vh;overflow:auto}
+.box label{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px;gap:10px}
+.box input[type=range]{width:100%;height:30px}
+.box input[type=text]{width:100%;font-size:18px;padding:10px;border-radius:10px;border:0;background:#0b1020;color:#fff}
+.hint{font-size:15px;color:var(--mut);margin-top:4px;line-height:1.45}
+.sec{font-size:15px;font-weight:800;color:#fdba74;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.row{display:flex;gap:10px;margin-top:22px}
+.row button{flex:1;font-size:20px;padding:14px}
+.blue{background:#2563eb}.red{background:#b91c1c}.orange{background:#ea580c}
+#rec{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:14px 24px;overflow:auto;z-index:4}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;border:1px solid var(--line);font-weight:700}
+.tabs button.on{background:#f97316;border-color:#f97316}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:16px;overflow-x:auto}
+.card h3{margin:0 0 12px;font-size:21px}
+.card h3 small{font-size:15px;color:var(--mut);font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:18px}
+th{color:var(--mut);font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 6px;border-bottom:1px solid #1d2642;white-space:nowrap}
+td.cls{font-weight:800;font-size:21px}
+.bar{height:14px;border-radius:7px;background:#26304f;width:min(16vw,200px);display:inline-block;vertical-align:middle;margin-right:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g)}
+.empty{color:var(--mut);padding:20px 0;text-align:center}
+.del{padding:6px 12px;font-size:16px;min-height:36px}
+/* 우주 지도 */
+.map{display:grid;grid-template-columns:72px minmax(0,1fr) 190px;gap:0 18px;align-items:center}
+.axis{position:relative;height:100px}
+.pl{position:absolute;top:6px;transform:translateX(-50%);text-align:center;font-size:14px;color:#cbd5e1;white-space:nowrap}
+.pl i{display:block;margin-left:auto;margin-right:auto;border-radius:50%;box-shadow:inset -6px -6px 12px rgba(0,0,0,.45)}
+.pl.ring i{position:relative}
+.pl.ring i::after{content:"";position:absolute;left:-10px;right:-10px;top:42%;height:22%;border:2px solid #fde68a;border-radius:50%;transform:rotate(-15deg)}
+.pl span{color:var(--mut);font-size:12px}
+.ln{font-weight:900;font-size:22px;text-align:right}
+.trk{position:relative;height:64px;margin:0 14px;border-top:1px solid #1d2642}
+.trk .path{position:absolute;left:0;right:0;top:24px;border-top:2px dashed #2f3a60}
+.trk .done{position:absolute;left:0;top:23px;height:4px;border-radius:2px;background:linear-gradient(90deg,rgba(249,115,22,.15),#f97316)}
+.trk .dot{position:absolute;top:19px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);opacity:.22}
+.trk .dot.on{opacity:1}
+.trk .rkw{position:absolute;top:8px;width:46px;transform:translateX(-50%)}
+.trk .bdg{position:absolute;left:0;bottom:2px;font-size:13px;color:var(--mut);white-space:nowrap}
+.li{font-size:15px;color:var(--mut);line-height:1.5;border-top:1px solid #1d2642;padding:6px 0;height:64px}
+.li b{color:#fff;font-size:17px}
+.li .free{color:#fdba74}
+.li button{padding:2px 10px;min-height:28px;font-size:14px;margin-left:6px;background:#3b2a1a;color:#fdba74}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#1d2642;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:16px}
+/* 결과 카드 */
+#sum .box{text-align:center;width:min(92vw,640px)}
+#sum h2{margin:4px 0 6px;font-size:32px}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.sgrid div{background:#0b1020;border-radius:12px;padding:12px 6px;font-size:14px;color:var(--mut)}
+.sgrid b{display:block;font-size:26px;color:#fff;margin-top:4px}
+.arrive{font-size:24px;font-weight:900;color:#fdba74;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#f9fafb;color:#111;font-size:20px;font-weight:700;padding:14px 24px;border-radius:14px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:9}
+#startov{position:fixed;inset:0;background:var(--bg) radial-gradient(900px 500px at 70% 0,#1e2a5a 0,transparent 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;z-index:8;text-align:center;padding:24px}
+#startov h1{font-size:44px;margin:0}
+#startov .rkbig{width:180px}
+#startov button{font-size:28px;padding:22px 44px;border-radius:20px;background:#16a34a;font-weight:800}
+#startmsg{font-size:18px;color:var(--mut);max-width:640px;line-height:1.5}
+#startmsg.err{color:#fca5a5}
+@media (orientation:portrait){main{flex-direction:column;justify-content:flex-start;padding-top:2vh}.side{width:92vw}#light{width:46vw;height:46vw}header{flex-wrap:wrap}#msg{font-size:5.5vw}.map{grid-template-columns:56px minmax(0,1fr)}.map .li{display:none}}
+</style></head><body>
+
+<div id="startov">
+ <div class="rkbig" id="bigrk"></div>
+ <h1>조용한 우주 탐사대</h1>
+ <button id="micbtn">🎤 시작하기</button>
+ <div id="startmsg">버튼을 누르고 마이크 사용을 <b>허용</b>해 주세요.<br>조용한 시간이 우리 반 로켓의 연료가 됩니다. 소리는 녹음·저장되지 않고 크기만 계산해요.</div>
+</div>
+
+<header>
+ <div class="title">🚀 조용한 우주 탐사대 <span id="badge">측정 대기</span></div>
+ <div class="tools">
+  <select id="cls"></select>
+  <button id="go">▶ 측정 시작</button>
+  <button id="recbtn">🗺 우주 지도</button>
+  <button id="setbtn" aria-label="설정">⚙</button>
+  <button id="fsbtn" aria-label="전체화면">⛶</button>
+ </div>
+</header>
+<main>
+ <div id="light"><div id="num">0</div><div id="unit">dB</div></div>
+ <div class="side">
+  <div id="msg">조용해요 👍</div>
+  <div class="warnb" id="warnb"></div>
+  <div class="stats">
+   <div class="stat">측정 시간<b id="el">–</b></div>
+   <div class="stat">조용 비율<b id="gp">–</b></div>
+   <div class="stat">빨간불<b id="rc">–</b></div>
+   <div class="stat">연속 조용<b id="st">–</b></div>
+  </div>
+  <div class="fuel">
+   <div class="frow"><span>⛽ 이번 시간 연료<b id="fu">–</b></span><span>🎁 자유시간<b id="fr">–</b></span><span class="fx" id="combo"></span></div>
+   <div class="ptrack"><div class="bg"></div><div class="fill" id="pfill"></div><div class="rkw" id="prk"></div></div>
+   <div class="plabel"><span id="pfrom"></span><span id="pnext"></span></div>
+  </div>
+  <canvas id="cv"></canvas>
+ </div>
+</main>
+
+<!-- 설정 -->
+<div class="ov" id="set"><div class="box">
+ <div style="font-size:24px;font-weight:800">설정</div>
+ <label>🏫 반 목록</label>
+ <input type="text" id="cl">
+ <div class="hint">쉼표(,)로 구분. "학년-반" 형식이면 학년별로 볼 수 있어요.</div>
+ <label><span>🟡 노랑 기준</span><span id="yv"></span></label><input type="range" id="ys" min="30" max="100">
+ <label><span>🔴 빨강 기준</span><span id="rv"></span></label><input type="range" id="rs" min="30" max="100">
+ <label><span>🎚 보정값</span><span id="ov"></span></label><input type="range" id="os" min="60" max="130">
+ <div class="hint">자습 시간 권장: 노랑 50, 빨강 62 정도에서 시작해 보세요. 보정값은 스마트폰 소음측정 앱과 숫자가 비슷해지도록 맞추면 돼요.</div>
+ <div class="sec">🚀 탐사 규칙</div>
+ <label><span>🎁 초록불 몇 분마다 자유시간 1분</span><span id="pv"></span></label><input type="range" id="ps" min="5" max="30">
+  <label><span>🪐 행성 사이 거리</span><select id="sc"><option value="0.5">짧게 · 시험 직전용</option><option value="1">보통 · 한 달용</option><option value="1.5">길게 (×1.5)</option><option value="2">아주 길게 (×2)</option></select></label>
+ <label>🏷 시즌 이름</label><input type="text" id="sn" placeholder="예: 2학기 기말고사 대비 자습">
+ <div class="hint">반끼리 공정하게 비교하려면 시즌 중에는 기준·보정값·규칙을 바꾸지 마세요.</div>
+ <div class="sec">🛰 정리 수업 전환</div>
+ <label><span>빨간불이 쌓이면 정리 수업으로 전환</span><input type="checkbox" id="swc" style="width:28px;height:28px"></label>
+ <label><span>전환 기준 (빨간불 횟수)</span><span id="nv"></span></label><input type="range" id="ns" min="3" max="10">
+ <div class="hint" id="nhint"></div>
+ <label><span>🔔 빨간불일 때 알림음</span><input type="checkbox" id="bp" style="width:28px;height:28px"></label>
+ <div class="row"><button id="setcancel">취소</button><button class="blue" id="setsave">저장</button></div>
+</div></div>
+
+<!-- 정리 수업 전환 -->
+<div id="swov">
+ <div id="swrk" style="width:min(220px,30vw);transform:scaleX(-1)"></div>
+ <h1>자습 모드 종료</h1>
+ <div class="sub" id="swsub"></div>
+ <div class="note" id="swnote"></div>
+ <button id="swok">확인</button>
+</div>
+
+<!-- 확인 창 -->
+<div class="ov" id="dlg"><div class="box">
+ <div id="dlgmsg" style="font-size:22px;font-weight:700;line-height:1.5"></div>
+ <div id="dlgin" style="display:none;margin-top:14px"><input type="number" id="dlgnum" min="1" step="1" style="width:140px"> 분</div>
+ <div class="row"><button id="dlgno">취소</button><button class="blue" id="dlgyes">확인</button></div>
+</div></div>
+
+<!-- 측정 결과 카드 -->
+<div class="ov" id="sum"><div class="box">
+ <div class="rkbig" id="sumrk" style="width:120px;margin:0 auto"></div>
+ <h2 id="sumtitle"></h2>
+ <div id="sumsub" style="color:var(--mut)"></div>
+ <div class="sgrid" id="sumgrid"></div>
+ <div class="arrive" id="sumarr"></div>
+ <div class="row"><button id="sumok">확인</button><button class="orange" id="summap">🗺 우주 지도 보기</button></div>
+</div></div>
+
+<!-- 우주 지도 · 리그 · 기록 -->
+<div id="rec">
+ <div class="rhead">
+  <div class="tabs"><button data-t="map" class="on">🗺 우주 지도</button><button data-t="hs">🕘 기록</button></div>
+  <div class="tools"><select id="grd"></select><button class="blue" id="recclose">닫기</button></div>
+ </div>
+ <div id="t-map">
+  <div class="card"><h3 id="maptitle"></h3><div class="map" id="map"></div></div>
+  <div class="hint">🔥 초록불이 5분 이어질 때마다 보너스 연료 +1분 · 🎁 자유시간 옆 [사용]을 누르면 쓴 만큼 차감돼요.</div>
+ </div>
+ <div id="t-hs" style="display:none">
+  <div class="card">
+   <h3 style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>🕘 측정 기록</span>
+    <span class="tools"><button id="csvbtn">📥 엑셀(CSV) 저장</button><button id="impbtn">📤 백업 불러오기</button><button class="orange" id="seasonbtn">🌱 새 시즌 시작</button><button class="red" id="clrbtn">전체 삭제</button></span></h3>
+   <div id="list"></div>
+  </div>
+  <div class="hint" style="margin-bottom:20px">기록은 이 태블릿의 브라우저에 저장돼요. 가끔 [엑셀(CSV) 저장]으로 백업해 두세요. [새 시즌 시작]을 누르면 기록은 남기고 로켓 위치·자유시간만 처음부터 다시 시작해요.</div>
+ </div>
+ <input type="file" id="impfile" accept=".csv,text/csv" hidden>
+</div>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+          set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const DEF={cl:'1-1,1-2,1-3,1-4,2-1,2-2,2-3,2-4,3-1,3-2,3-3,3-4',y:50,r:62,off:100,beep:false,per:10,scale:0.5,sw:true,swN:5,sname:'',season:''};
+const MAX_MIN=90,MIN_SAVE_SEC=60,COMBO_MS=300000;
+const COL={g:'#22c55e',y:'#facc15',r:'#ef4444'};
+const MSG={g:'조용해요 👍',y:'조금 시끄러워요 🤫',r:'너무 시끄러워요! 🚨'};
+const PL=[
+ {n:'지구',m:0,s:30,c:'radial-gradient(circle at 35% 35%,#7dd3fc,#2563eb 55%,#166534)'},
+ {n:'달',m:20,s:20,c:'radial-gradient(circle at 35% 35%,#f8fafc,#94a3b8)'},
+ {n:'화성',m:60,s:24,c:'radial-gradient(circle at 35% 35%,#fdba74,#c2410c)'},
+ {n:'목성',m:120,s:42,c:'repeating-linear-gradient(165deg,#fde68a 0 5px,#d97706 5px 9px,#fcd34d 9px 14px)'},
+ {n:'토성',m:200,s:34,c:'radial-gradient(circle at 35% 35%,#fef3c7,#ca8a04)',ring:1},
+ {n:'천왕성',m:300,s:30,c:'radial-gradient(circle at 35% 35%,#cffafe,#06b6d4)'},
+ {n:'해왕성',m:420,s:30,c:'radial-gradient(circle at 35% 35%,#93c5fd,#1e3a8a)'},
+ {n:'명왕성',m:560,s:16,c:'radial-gradient(circle at 35% 35%,#fde7d4,#a8794f)'}];
+const ROCKET=(idle)=>`<svg class="rk${idle?' idle':''}" viewBox="0 0 64 32" aria-hidden="true"><path class="flame" d="M13 11 L1 16 L13 21 Z" fill="#f97316"/><path class="flame" d="M13 13 L6 16 L13 19 Z" fill="#fde047"/><path d="M14 22 l-5 7 h9 l6 -7z M14 10 l-5 -7 h9 l6 7z" fill="#ef4444"/><path d="M12 9 h28 c10 0 18 3 23 7 c-5 4 -13 7 -23 7 h-28 z" fill="#e2e8f0"/><path d="M12 9 h4 v14 h-4z" fill="#94a3b8"/><circle cx="42" cy="16" r="4.2" fill="#0ea5e9" stroke="#0b1020" stroke-width="1.5"/></svg>`;
+
+let S=Object.assign({},DEF,LS.get('nm_set',{}));
+let REC=LS.get('nm_rec',[]).map(norm);
+let USE=LS.get('nm_use',[]);
+let ses=null,level=0,state='g',hist=[],ac=null,an=null,buf=null,wake=null,lastT=0,tab='map';
+
+function norm(r){if(r.q==null)r.q=Math.round(r.d*r.gp/100);if(r.b==null)r.b=0;if(r.fr==null)r.fr=Math.round(r.q/S.per);if(r.ms==null)r.ms=0;return r;}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const mmss=s=>{s=Math.max(0,Math.floor(s));return p2(Math.floor(s/60))+':'+p2(s%60);};
+const ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const nowStr=()=>{const d=new Date();return `${ymd(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`;};
+const toDate=t=>new Date(t.replace(' ','T'));
+const weekStart=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x;};
+const stg=n=>({c:Math.max(1,n-3),w:n-1});
+const stOf=v=>v>=S.r?'r':v>=S.y?'y':'g';
+const classes=()=>S.cl.split(',').map(s=>s.trim()).filter(s=>s);
+const gradeOf=c=>String(c).includes('-')?String(c).split('-')[0]:'';
+const minTxt=m=>m<1?'1분 미만':Math.floor(m)+'분';
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3500);}
+function ask(msg,num){return new Promise(res=>{$('dlgmsg').textContent=msg;$('dlgin').style.display=num!=null?'block':'none';if(num!=null)$('dlgnum').value=num;$('dlg').style.display='flex';
+ $('dlgyes').onclick=()=>{$('dlg').style.display='none';res(num!=null?+$('dlgnum').value:true);};$('dlgno').onclick=()=>{$('dlg').style.display='none';res(false);};});}
+
+// ---------- 시즌 · 연료 · 행성 ----------
+const seasonRecs=()=>REC.filter(r=>!S.season||r.t>=S.season);
+const fuelOf=r=>(r.q+r.b)/60;
+const classFuel=c=>seasonRecs().filter(r=>r.c===c).reduce((a,r)=>a+fuelOf(r),0);
+const plm=i=>PL[i].m*S.scale;
+function where(f){
+ let i=0;while(i<PL.length-1&&f>=plm(i+1))i++;
+ if(i>=PL.length-1)return{i,x:1,next:null,left:0};
+ const t=(f-plm(i))/(plm(i+1)-plm(i));
+ return{i,x:(i+t)/(PL.length-1),next:PL[i+1].n,left:plm(i+1)-f,seg:t};
+}
+function freeBal(c){
+ const earned=seasonRecs().filter(r=>r.c===c).reduce((a,r)=>a+r.fr,0);
+ const used=USE.filter(u=>u.c===c&&(!S.season||u.t>=S.season)).reduce((a,u)=>a+u.s,0);
+ return earned-used;
+}
+// ---------- 마이크 ----------
+async function startMic(){
+ try{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('insecure');
+  if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  await ac.resume();
+  const src=ac.createMediaStreamSource(stream);
+  an=ac.createAnalyser();an.fftSize=2048;src.connect(an);
+  buf=new Float32Array(an.fftSize);
+  $('startov').style.display='none';
+  lastT=performance.now();setInterval(loop,100);
+ }catch(e){
+  const m=$('startmsg');m.className='err';
+  m.innerHTML=e.message==='insecure'?'이 주소에서는 마이크를 쓸 수 없어요. <b>https://</b>로 시작하는 주소에서 열어 주세요.'
+   :'마이크를 켜지 못했어요. 주소창 왼쪽 자물쇠 → 권한 → <b>마이크 허용</b>으로 바꾼 뒤 다시 눌러 주세요.';
+ }
+}
+function loop(){
+ an.getFloatTimeDomainData(buf);
+ let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];
+ const db=Math.max(0,20*Math.log10(Math.sqrt(s/buf.length)+1e-9)+S.off);
+ level=level*0.7+db*0.3;
+ const now=performance.now(),dt=Math.min(now-lastT,2000);lastT=now;
+ if(ses)updSes(dt);
+ render();
+}
+
+// ---------- 측정(수업) ----------
+function startSes(c){
+ const n=Date.now();
+ ses={c,t:nowStr(),start:n,sum:0,g:0,y:0,r:0,max:0,rc:0,prev:'g',lre:0,streak:n,saved:0,bonus:0,cb:0,ms:0,rs:0,rcd:0};
+ LS.set('nm_ses',ses);keepAwake();
+}
+function updSes(dt){
+ const s=stOf(level),now=Date.now();
+ ses.sum+=level*dt;ses[s]+=dt;if(level>ses.max)ses.max=level;
+ if(s==='r'){
+  if(!ses.rs)ses.rs=now;
+  if(!ses.rcd&&now-ses.rs>=1000&&(ses.rc===0||now-ses.lre>2000)){ses.rc++;ses.rcd=1;
+   if(S.sw&&ses.rc>=S.swN){endSes(true);return;}}
+ }else{if(ses.rcd)ses.lre=now;ses.rs=0;ses.rcd=0;}
+ if(s!=='g'){ses.streak=now;ses.cb=0;}   // 연속 조용 = 초록불이 이어진 시간
+ ses.prev=s;
+ const sl=now-ses.streak;if(sl>ses.ms)ses.ms=sl;
+ const k=Math.floor(sl/COMBO_MS);if(k>ses.cb){ses.cb=k;ses.bonus+=60000;toast('🔥 5분 연속 초록불! 보너스 연료 +1분');}
+ if(now-ses.saved>5000){ses.saved=now;LS.set('nm_ses',ses);}
+ if(now-ses.start>MAX_MIN*60000)endSes();
+}
+const pct=(x,p)=>{const t=x.g+x.y+x.r;return t?Math.round(p*100/t):0;};
+function finish(x,sw){
+ const tot=x.g+x.y+x.r;
+ if(tot/1000<MIN_SAVE_SEC)return null;
+ const q=Math.round(x.g/1000);
+ const r={t:x.t,c:x.c,d:Math.round(tot/1000),avg:+(x.sum/tot).toFixed(1),max:+x.max.toFixed(1),gp:pct(x,x.g),yp:pct(x,x.y),rp:pct(x,x.r),rc:x.rc,
+  q,b:Math.round((x.bonus||0)/1000),fr:Math.round(q/S.per),ms:Math.round((x.ms||0)/1000),sw:sw?1:0};
+ REC.push(r);LS.set('nm_rec',REC);return r;
+}
+function endSes(sw){
+ const c=ses.c,rc=ses.rc,before=classFuel(c);
+ const r=finish(ses,sw);ses=null;LS.set('nm_ses',null);releaseAwake();
+ if(sw){
+  $('swsub').textContent=`${c} · 빨간불 ${rc}회 · 지금부터 선생님과 함께 정리 수업을 해요`;
+  $('swnote').textContent=r?`여기까지 모은 연료 +${minTxt(fuelOf(r))}, 자유시간 +${mmss(r.fr)}은 그대로 저장됐어요.`:'측정 시간이 1분보다 짧아 기록은 저장하지 않았어요.';
+  $('swov').style.display='flex';
+  $('swok').onclick=()=>{$('swov').style.display='none';if(r)showSummary(r,before);};
+  return;
+ }
+ if(!r){toast('1분보다 짧아서 저장하지 않았어요');return;}
+ showSummary(r,before);
+}
+function showSummary(r,before){
+ const after=classFuel(r.c),w0=where(before),w1=where(after);
+ $('sumrk').innerHTML=ROCKET(false);
+ $('sumtitle').textContent=r.sw?`${r.c} 로켓 귀환 · 정리 수업 전환`:`${r.c} 로켓 발사 완료!`;
+ $('sumsub').textContent=`${r.t} · ${Math.round(r.d/60)}분 자습`;
+ $('sumgrid').innerHTML=[['조용 비율',r.gp+'%'],['⛽ 연료',`+${minTxt(fuelOf(r))}`],['🎁 자유시간',`+${mmss(r.fr)}`],['빨간불',r.rc+'회']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+ const arr=[];for(let i=w0.i+1;i<=w1.i;i++)arr.push(PL[i].n);
+ $('sumarr').textContent=arr.length?`🎉 ${arr.join(', ')} 도착!`:(w1.next?`${w1.next}까지 ${minTxt(w1.left)} 남았어요`:'🌌 태양계 끝까지 왔어요!');
+ if(r.b)$('sumsub').textContent+=` · 연속 보너스 +${r.b/60}분 포함`;
+ $('sum').style.display='flex';
+}
+
+async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen');}catch(e){}}
+function releaseAwake(){try{wake&&wake.release();}catch(e){}wake=null;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(ac&&ac.state!=='running')ac.resume().catch(()=>{});if(ses)keepAwake();});
+document.addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')ac.resume().catch(()=>{});});
+
+// ---------- 메인 화면 ----------
+function fillClasses(){
+ const sel=$('cls'),keep=sel.value;
+ sel.innerHTML='<option value="">반 선택</option>'+classes().map(s=>`<option>${esc(s)}</option>`).join('');
+ sel.value=keep;
+ const g=$('grd'),gk=g.value,gs=[...new Set(classes().map(gradeOf).filter(x=>x))];
+ g.innerHTML='<option value="">전체 학년</option>'+gs.map(x=>`<option value="${esc(x)}">${esc(x)}학년</option>`).join('');
+ g.value=gk;
+}
+let lastRk='';
+function render(){
+ const s=stOf(level),c=COL[s];
+ $('num').textContent=Math.round(level);
+ $('light').style.background=c;$('light').style.boxShadow='0 0 50px 8px '+c;
+ $('msg').textContent=MSG[s];$('msg').style.color=c;
+ if(s==='r'&&state!=='r'&&S.beep)playBeep();
+ state=s;
+ const go=$('go'),b=$('badge'),cls=ses?ses.c:$('cls').value;
+ let live=0;
+ if(ses){
+  const now=Date.now(),t=ses.g+ses.y+ses.r,sl=now-ses.streak;
+  $('cls').disabled=true;go.textContent='■ 측정 종료';go.className='stop';
+  b.textContent=`● ${ses.c} 탐사 중`;b.className='on';
+  $('el').textContent=mmss(t/1000);$('gp').textContent=pct(ses,ses.g)+'%';$('rc').textContent=S.sw?`${ses.rc}/${S.swN}`:ses.rc+'회';$('st').textContent=mmss(sl/1000);
+  const wb=$('warnb'),k=stg(S.swN),left=S.swN-ses.rc;
+  if(S.sw&&ses.rc>=k.w){wb.className='warnb w';wb.textContent=`🚨 경고! 빨간불 ${ses.rc}회 · 한 번 더 켜지면 자습이 끝나고 정리 수업으로 바뀌어요`;}
+  else if(S.sw&&ses.rc>=k.c){wb.className='warnb c';wb.textContent=`⚠ 주의 · 빨간불 ${ses.rc}회 · ${left}번 더 켜지면 정리 수업으로 바뀌어요`;}
+  else wb.className='warnb';
+  live=(ses.g+ses.bonus)/60000;
+  $('fu').textContent='+'+minTxt(live);$('fr').textContent='+'+mmss(ses.g/1000/S.per);
+  $('combo').textContent=`🔥 보너스까지 ${mmss((COMBO_MS-sl%COMBO_MS)/1000)}`;
+ }else{
+  $('cls').disabled=false;go.textContent='▶ 측정 시작';go.className='';
+  b.textContent='측정 대기';b.className='';
+  ['el','gp','rc','st','fu','fr'].forEach(k=>$(k).textContent='–');$('combo').textContent='';$('warnb').className='warnb';
+ }
+ if(cls){
+  const w=where(classFuel(cls)+live),seg=w.next?w.seg:1;
+  $('pfill').style.width=(seg*100)+'%';$('prk').style.left=`calc(${seg*100}% )`;
+  $('pfrom').innerHTML=`🚀 <b>${esc(cls)}</b> · ${PL[w.i].n} 통과`;
+  $('pnext').innerHTML=w.next?`<b>${w.next}</b>까지 ${minTxt(w.left)}`:'🌌 태양계 끝 도착!';
+ }else{$('pfill').style.width='0';$('prk').style.left='0';$('pfrom').textContent='반을 고르고 측정을 시작하면 조용한 시간이 연료가 돼요';$('pnext').textContent='';}
+ const rk=ses&&s==='g'?'on':'idle';if(rk!==lastRk){$('prk').innerHTML=ROCKET(rk==='idle');lastRk=rk;}
+ hist.push(level);if(hist.length>600)hist.shift();
+ draw();
+}
+function draw(){
+ const cv=$('cv'),dpr=window.devicePixelRatio||1,w=cv.clientWidth*dpr,h=cv.clientHeight*dpr;
+ if(!w)return;
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+ const x=cv.getContext('2d'),lo=30,hi=90,yp=v=>h-(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo)*h;
+ x.clearRect(0,0,w,h);const bw=w/600;
+ hist.forEach((v,i)=>{x.fillStyle=COL[stOf(v)];x.fillRect(i*bw,yp(v),Math.max(bw,1),h-yp(v));});
+ [[S.y,COL.y],[S.r,COL.r]].forEach(([t,c])=>{x.strokeStyle=c;x.setLineDash([8*dpr,6*dpr]);x.lineWidth=2*dpr;x.beginPath();x.moveTo(0,yp(t));x.lineTo(w,yp(t));x.stroke();});
+ x.setLineDash([]);
+}
+function playBeep(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=0.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+0.3);}
+async function toggleRun(){
+ if(!ses){
+  const c=$('cls').value;if(!c){toast('먼저 반을 골라 주세요');return;}
+  startSes(c);toast(`🚀 ${c} 탐사 시작! 조용한 시간이 연료가 돼요`);
+ }else{
+  if(!await ask('측정을 끝내고 기록을 저장할까요?'))return;
+  endSes();
+ }
+ render();
+}
+
+// ---------- 설정 ----------
+function sv(){
+ if(+$('ys').value>=+$('rs').value)$('rs').value=+$('ys').value+1;
+ $('yv').textContent=$('ys').value+' dB';$('rv').textContent=$('rs').value+' dB';$('ov').textContent=$('os').value;
+ $('pv').textContent=$('ps').value+'분';const n=+$('ns').value;$('nv').textContent=n+'회';
+ $('nhint').textContent=`빨간불 ${stg(n).c}회 주의 → ${stg(n).w}회 경고 → ${n}회 정리 수업으로 전환. 빨간불은 1초 이상 이어질 때만 세요(책 떨어지는 소리 같은 순간 소음은 제외).`;
+}
+function openSet(){$('cl').value=S.cl;$('ys').value=S.y;$('rs').value=S.r;$('os').value=S.off;$('bp').checked=S.beep;$('ps').value=S.per;$('swc').checked=S.sw;$('ns').value=S.swN;$('sc').value=String(S.scale);$('sn').value=S.sname;sv();$('set').style.display='flex';}
+function saveSet(){
+ S.cl=$('cl').value.split(',').map(s=>s.trim()).filter(s=>s).join(',')||DEF.cl;
+ S.y=+$('ys').value;S.r=+$('rs').value;S.off=+$('os').value;S.beep=$('bp').checked;
+ S.per=+$('ps').value;S.sw=$('swc').checked;S.swN=+$('ns').value;S.scale=+$('sc').value;S.sname=$('sn').value.trim();
+ LS.set('nm_set',S);fillClasses();$('set').style.display='none';toast('설정을 저장했어요');
+}
+
+// ---------- 우주 지도 · 리그 · 기록 ----------
+const gradeClasses=()=>{const gd=$('grd').value;const all=[...new Set([...classes(),...seasonRecs().map(r=>r.c)])];return all.filter(c=>!gd||gradeOf(c)===gd);};
+function renderMap(){
+ $('maptitle').innerHTML=`🗺 우주 지도 <small>${esc(S.sname||'이번 시즌')}${S.season?' · '+esc(S.season.slice(0,10))+'부터':''}</small>`;
+ const n=PL.length-1;
+ let h=`<div></div><div class="axis" style="margin:0 14px">`+PL.map((p,i)=>`<div class="pl${p.ring?' ring':''}" style="left:${i/n*100}%"><i style="width:${p.s}px;height:${p.s}px;margin-top:${(42-p.s)/2}px;margin-bottom:${(42-p.s)/2+4}px;background:${p.c}"></i>${p.n}<br><span>${i?Math.round(plm(i))+'분':'출발'}</span></div>`).join('')+`</div><div></div>`;
+ const cs=gradeClasses();
+ if(!cs.length)h+=`<div></div><div class="empty">반이 없어요. ⚙ 설정에서 반 목록을 적어 주세요.</div><div></div>`;
+ cs.forEach(c=>{
+  const f=classFuel(c),w=where(f),fb=freeBal(c);
+  h+=`<div class="ln">${esc(c)}</div><div class="trk"><div class="path"></div><div class="done" style="width:${w.x*100}%"></div>`+
+   PL.map((p,i)=>`<div class="dot${i<=w.i?' on':''}" style="left:${i/n*100}%;background:${p.c}"></div>`).join('')+
+   `<div class="rkw" style="left:${w.x*100}%">${ROCKET(true)}</div></div>`+
+   `<div class="li"><b>⛽ ${Math.floor(f)}분</b> · ${w.next?esc(w.next)+'까지 '+minTxt(w.left):'태양계 끝!'}<br><span class="free">🎁 자유시간 ${mmss(fb)}</span>${fb>=60?`<button data-use="${esc(c)}">사용</button>`:''}</div>`;
+ });
+ $('map').innerHTML=h;
+}
+function renderList(){
+ const gd=$('grd').value,rs=REC.map((r,i)=>({...r,i})).filter(r=>!gd||gradeOf(r.c)===gd).reverse().slice(0,100);
+ $('list').innerHTML=rs.length?`<table><tr><th>날짜·시간</th><th>반</th><th>시간</th><th>조용 비율</th><th>⛽ 연료</th><th>🎁 자유시간</th><th>평균</th><th>빨간불</th><th></th></tr>`+
+  rs.map(r=>`<tr><td>${esc(r.t)}</td><td class="cls">${esc(r.c)}${r.sw?'<span class="tag">🛰 전환</span>':''}</td><td>${Math.round(r.d/60)}분</td><td>${r.gp}%</td><td>${minTxt(fuelOf(r))}</td><td>+${mmss(r.fr)}</td><td>${r.avg} dB</td><td>${r.rc}회</td><td><button class="del" data-i="${r.i}">🗑 삭제</button></td></tr>`).join('')+'</table>'
+  :'<div class="empty">기록 없음</div>';
+}
+function renderRec(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ ['map','hs'].forEach(t=>$('t-'+t).style.display=t===tab?'block':'none');
+ if(tab==='map')renderMap();else renderList();
+}
+function openRec(t){tab=t||tab;if(!$('grd').value&&$('cls').value)$('grd').value=gradeOf($('cls').value);$('rec').style.display='flex';renderRec();}
+
+const HEAD='날짜시간,반,측정시간(초),평균소음(dB),최고소음(dB),조용비율(%),보통비율(%),시끄러움비율(%),빨간불횟수,조용시간(초),보너스연료(초),자유시간적립(초),최장연속조용(초),정리수업전환';
+function csv(){
+ const rows=REC.map(r=>[r.t,r.c,r.d,r.avg,r.max,r.gp,r.yp,r.rp,r.rc,r.q,r.b,r.fr,r.ms,r.sw?1:0].join(','));
+ const blob=new Blob(['﻿'+[HEAD,...rows].join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='우주탐사대_소음기록_'+ymd(new Date())+'.csv';
+ document.body.appendChild(a);a.click();a.remove();
+}
+async function importCsv(file){
+ const txt=(await file.text()).replace(/^﻿/,'');
+ const have=new Set(REC.map(r=>r.t+'|'+r.c));let n=0;
+ txt.split(/\r?\n/).slice(1).forEach(l=>{const a=l.split(',');if(a.length<9)return;
+  const r={t:a[0],c:a[1],d:+a[2],avg:+a[3],max:+a[4],gp:+a[5],yp:+a[6],rp:+a[7],rc:+a[8]};
+  if(a.length>=13)Object.assign(r,{q:+a[9],b:+a[10],fr:+a[11],ms:+a[12]});if(a.length>=14)r.sw=+a[13]?1:0;
+  if(!r.t||isNaN(r.d)||have.has(r.t+'|'+r.c))return;REC.push(norm(r));have.add(r.t+'|'+r.c);n++;});
+ REC.sort((a,b)=>a.t<b.t?-1:1);LS.set('nm_rec',REC);renderRec();toast(`기록 ${n}개를 불러왔어요`);
+}
+
+// ---------- 버튼 연결 ----------
+$('bigrk').innerHTML=ROCKET(false);$('swrk').innerHTML=ROCKET(false);
+$('micbtn').onclick=startMic;
+$('go').onclick=toggleRun;
+$('setbtn').onclick=openSet;
+$('setcancel').onclick=()=>$('set').style.display='none';
+$('setsave').onclick=saveSet;
+['ys','rs','os','ps','ns'].forEach(id=>$(id).oninput=sv);
+$('fsbtn').onclick=()=>{try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d);}catch(e){}};
+$('recbtn').onclick=()=>openRec();
+$('recclose').onclick=()=>$('rec').style.display='none';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderRec();});
+$('grd').onchange=renderRec;
+$('sumok').onclick=()=>$('sum').style.display='none';
+$('summap').onclick=()=>{$('sum').style.display='none';openRec('map');};
+$('map').onclick=async e=>{const b=e.target.closest('[data-use]');if(!b)return;const c=b.dataset.use,bal=freeBal(c);
+ const m=await ask(`${c} 자유시간 ${mmss(bal)} 중 몇 분을 쓸까요?`,Math.floor(bal/60));
+ if(!m||m<=0)return;const s=Math.min(m*60,bal);USE.push({c,t:nowStr(),s});LS.set('nm_use',USE);renderMap();toast(`${c} 자유시간 ${Math.round(s/60)}분 사용! 남은 시간 ${mmss(freeBal(c))}`);};
+$('csvbtn').onclick=csv;
+$('impbtn').onclick=()=>$('impfile').click();
+$('impfile').onchange=e=>{const f=e.target.files[0];if(f)importCsv(f);e.target.value='';};
+$('seasonbtn').onclick=async()=>{if(!await ask('새 시즌을 시작할까요? 기록은 남고, 로켓 위치·자유시간은 처음부터 다시 시작해요.'))return;S.season=nowStr();LS.set('nm_set',S);renderRec();toast('🌱 새 시즌 시작! 모든 로켓이 지구로 돌아왔어요');};
+$('clrbtn').onclick=async()=>{if(!await ask('모든 기록을 지울까요? 되돌릴 수 없어요.'))return;REC=[];USE=[];LS.set('nm_rec',REC);LS.set('nm_use',USE);renderRec();toast('전체 기록을 지웠어요');};
+$('list').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;const r=REC[+b.dataset.i];
+ if(!await ask(`${r.c} ${r.t} 기록을 지울까요?`))return;REC.splice(+b.dataset.i,1);LS.set('nm_rec',REC);renderRec();toast('지웠어요');};
+
+// ---------- 시작 ----------
+fillClasses();
+const old=LS.get('nm_ses',null);
+if(old){LS.set('nm_ses',null);const r=finish(old);if(r)setTimeout(()=>toast(`중간에 끊긴 ${r.c} 측정을 거기까지 저장했어요`),500);}
+}
+</script></body></html>
