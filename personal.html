@@ -283,7 +283,7 @@ const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 // 선생님이 배포한 구글 Apps Script 웹 앱 주소 (비어 있으면 '우리 반 연결' 기능이 꺼져요)
-const SYNC_URL='';
+const SYNC_URL='https://script.google.com/macros/s/AKfycbxMGhNPF-9L14eD7SSS9qMZDml4q0e-8dbsgiDdeZ-8GQ02-lJa6-KReoU4yNURoLGI/exec';
 const DEF={nm:'',sj:'국어,수학,영어,과학,사회,기타',goal:180,f:25,b:5,l:15,e:4,scale:1,off:100,snd:true,vib:true,mode:'pomo',last:'',season:''};
 const C={focus:'#5cc98a',brk:'#7fb2ff',idle:'#f2994a',pause:'#98a2c0'};
 const PL=[

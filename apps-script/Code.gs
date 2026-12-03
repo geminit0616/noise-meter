@@ -60,7 +60,7 @@ function setup() {
     '=QUERY(기록!A2:N,"select B, C, sum(H), count(B) where D = \'"&TEXT(TODAY(),"yyyy-mm-dd")&"\' group by B, C order by sum(H) desc ' +
     'label B \'학번\', C \'반\', sum(H) \'오늘 집중(분)\', count(B) \'공부 횟수\'",0)',
     '=ARRAYFORMULA(IF(A2:A="","",IFERROR(VLOOKUP(A2:A,명단!A:B,2,FALSE),"")))', '이름');
-  onOpen();
+  try { onOpen(); } catch (e) { /* 스크립트 편집기에서 실행하면 메뉴는 시트를 다시 열 때 생겨요 */ }
   SpreadsheetApp.getActive().toast('시트를 만들었어요. 명단에 학번을 적고 [우주 탐사 → 개인 코드 만들기]를 눌러 주세요.', '우주 탐사', 8);
 }
 
