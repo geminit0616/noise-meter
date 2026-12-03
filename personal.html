@@ -131,6 +131,14 @@ td{padding:9px 6px;border-bottom:1px solid #1e2a52;white-space:nowrap}
 .empty{color:var(--mut);padding:16px 0;text-align:center}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns button{font-size:16px;min-height:40px;padding:8px 14px}
+.linkb{display:none;align-items:center;justify-content:space-between;gap:12px;font-size:16px;padding:12px 16px;border-radius:14px;background:var(--bg2);border:1.5px dashed var(--acc);color:var(--ink)}
+.linkb.on{display:flex}
+.linkb button{font-size:16px;min-height:40px;padding:6px 14px;background:var(--acc);border-color:var(--acc);color:#1d1408;flex:none}
+.err{color:#ffb4b4;font-size:15px;min-height:22px;margin-top:8px;font-family:system-ui,"Noto Sans KR",sans-serif}
+.okline{font-size:20px;margin:6px 0 2px}
+.sync{font-size:15px;color:var(--mut);margin-top:4px}
+.sync.ok{color:var(--g)}
+#lsid,#lcode{letter-spacing:2px;text-transform:uppercase}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:19px;padding:12px 22px;border-radius:12px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9;max-width:92vw;text-align:center}
 /* 시작 화면 */
 #startov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:8;text-align:center;padding:24px}
@@ -196,6 +204,7 @@ td{padding:9px 6px;border-bottom:1px solid #1e2a52;white-space:nowrap}
    <div class="stat">주변 소음<b id="sNoise">꺼짐</b></div>
   </div>
   <div class="ctrl run-only"><button id="pausebtn">일시정지</button><button id="midbtn">건너뛰기</button><button class="end" id="endbtn">끝내기</button></div>
+  <div class="linkb idle-only" id="linkb"><span>선생님께 받은 학번과 개인 코드로 우리 반에 연결해 주세요</span><button id="linkopen">연결하기</button></div>
   <div class="note" id="loud">주변이 시끄러워요. 이어폰을 쓰거나 조용한 자리로 옮겨 보세요.</div>
   <!-- 공통 -->
   <div class="panel" style="display:flex;flex-direction:column;gap:10px">
@@ -209,7 +218,9 @@ td{padding:9px 6px;border-bottom:1px solid #1e2a52;white-space:nowrap}
 <!-- 설정 -->
 <div class="ov" id="set"><div class="box">
  <div style="font-size:24px">설정</div>
+ <div id="linkset"></div>
  <label>이름 (선택)</label><input type="text" id="nm" placeholder="예: 김탐사">
+ <div class="hint">이름은 이 기기에만 저장되고 선생님께 보내지지 않아요.</div>
  <label>과목 목록</label><input type="text" id="sj">
  <div class="hint">쉼표(,)로 구분해서 적어 주세요.</div>
  <label><span>하루 목표</span><span id="gv"></span></label><input type="range" id="gs" min="30" max="600" step="30">
@@ -226,6 +237,13 @@ td{padding:9px 6px;border-bottom:1px solid #1e2a52;white-space:nowrap}
  <div class="row"><button id="setcancel">취소</button><button class="pri" id="setsave">저장</button></div>
 </div></div>
 
+<!-- 우리 반 연결 -->
+<div class="ov" id="link"><div class="box">
+ <div style="font-size:24px">우리 반 연결</div>
+ <div id="linkbody"></div>
+ <div class="row"><button id="linkclose">닫기</button></div>
+</div></div>
+
 <!-- 확인 창 -->
 <div class="ov" id="dlg"><div class="box">
  <div id="dlgmsg" style="font-size:21px;line-height:1.5"></div>
@@ -239,6 +257,7 @@ td{padding:9px 6px;border-bottom:1px solid #1e2a52;white-space:nowrap}
  <div id="sumsub" style="color:var(--mut)"></div>
  <div class="sgrid" id="sumgrid"></div>
  <div class="arrive" id="sumarr"></div>
+ <div class="sync" id="sumsync"></div>
  <div class="row"><button id="sumok">확인</button><button class="pri" id="sumrec">기록 보기</button></div>
 </div></div>
 
@@ -263,6 +282,8 @@ td{padding:9px 6px;border-bottom:1px solid #1e2a52;white-space:nowrap}
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+// 선생님이 배포한 구글 Apps Script 웹 앱 주소 (비어 있으면 '우리 반 연결' 기능이 꺼져요)
+const SYNC_URL='';
 const DEF={nm:'',sj:'국어,수학,영어,과학,사회,기타',goal:180,f:25,b:5,l:15,e:4,scale:1,off:100,snd:true,vib:true,mode:'pomo',last:'',season:''};
 const C={focus:'#5cc98a',brk:'#7fb2ff',idle:'#f2994a',pause:'#98a2c0'};
 const PL=[
@@ -274,6 +295,7 @@ const CIRC=2*Math.PI*92;
 
 let S=Object.assign({},DEF,LS.get('mp_set',{}));
 let REC=LS.get('mp_rec',[]);
+let LINK=LS.get('mp_link',null),syncing=false,syncMsg='';
 let run=null,subj=S.last,ac=null,an=null,buf=null,level=0,wake=null,lastT=Date.now(),loudMs=0;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -319,7 +341,7 @@ async function startMic(){
    :'마이크를 켜지 못했어요. 주소창 왼쪽 → 권한 → 마이크 허용으로 바꾸거나 [마이크 없이 시작]을 눌러 주세요.';}
 }
 function enter(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
- $('startov').style.display='none';document.body.classList.remove('pre');setInterval(tick,250);render();}
+ $('startov').style.display='none';document.body.classList.remove('pre');setInterval(tick,250);fillSubj();render();setTimeout(sync,800);}
 function readLevel(){if(!an)return null;an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];
  const db=Math.max(0,20*Math.log10(Math.sqrt(s/buf.length)+1e-9)+S.off);level=level?level*.6+db*.4:db;return level;}
 function chime(two){
@@ -369,7 +391,8 @@ function midAction(){
 }
 function finish(x){
  const d=Math.round(x.focus/1000);if(d<60)return null;
- const r={t:x.t,subj:x.subj,mode:x.mode,d,n:x.pomo,aw:x.away,aws:Math.round(x.awayMs/1000),nz:x.nzt?Math.round(x.nz/x.nzt):null};
+ const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),t:x.t,subj:x.subj,mode:x.mode,d,n:x.pomo,aw:x.away,aws:Math.round(x.awayMs/1000),nz:x.nzt?Math.round(x.nz/x.nzt):null};
+ if(LINK&&SYNC_URL)r.sid=LINK.sid;
  REC.push(r);LS.set('mp_rec',REC);return r;
 }
 async function endRun(){
@@ -385,7 +408,9 @@ async function endRun(){
  const arr=[];for(let i=w0.i+1;i<=w1.i;i++)arr.push(PL[i].n);
  const g=todayMin()>=S.goal&&todayMin()-r.d/60<S.goal;
  $('sumarr').textContent=arr.length?`${arr.join(', ')} 도착!`:g?'오늘 목표 달성!':(w1.next?`${w1.next}까지 ${hm(w1.left)} 남았어요`:'태양계 끝까지 왔어요!');
+ $('sumsync').className='sync';$('sumsync').textContent=r.sid?'선생님께 보내는 중…':'';
  $('sum').style.display='flex';
+ sync();
 }
 
 // ---------- 화면 ----------
@@ -393,7 +418,8 @@ function fillSubj(){
  $('subj').innerHTML=subjects().map(s=>`<button data-s="${esc(s)}" class="${s===subj?'on':''}">${esc(s)}</button>`).join('');
  $('pomodesc').textContent=`${S.f}분 집중 + ${S.b}분 휴식`;
  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
- $('who').textContent=S.nm?`· ${S.nm}`:'';
+ $('who').textContent=LINK?`· ${LINK.label}`:S.nm?`· ${S.nm}`:'';
+ $('linkb').classList.toggle('on',!!SYNC_URL&&!LINK&&!run);
 }
 function setDial(frac,color,phase,time,sub){
  $('prog').style.strokeDashoffset=String(CIRC*(1-Math.max(0,Math.min(1,frac))));$('prog').style.stroke=color;
@@ -440,7 +466,7 @@ function render(){
 
 // ---------- 설정 ----------
 function sv(){$('gv').textContent=hm(+$('gs').value);$('fv').textContent=$('fs').value+'분';$('bv').textContent=$('bs').value+'분';$('lv').textContent=$('ls').value+'분';$('ev').textContent=$('es').value+'번';$('ov').textContent=$('os').value;}
-function openSet(){$('nm').value=S.nm;$('sj').value=S.sj;$('gs').value=S.goal;$('fs').value=S.f;$('bs').value=S.b;$('ls').value=S.l;$('es').value=S.e;$('sc').value=String(S.scale);$('os').value=S.off;$('snd').checked=S.snd;$('vib').checked=S.vib;sv();$('set').style.display='flex';}
+function openSet(){$('linkset').innerHTML=SYNC_URL?`<label>우리 반 연결</label><div class="goal"><span style="color:var(--ink)">${LINK?esc(LINK.label)+' 연결됨':'연결 안 됨'}</span><button id="setlink" style="font-size:16px;min-height:38px;padding:6px 14px">${LINK?'관리':'연결하기'}</button></div>`:'';const sl=$('setlink');if(sl)sl.onclick=()=>{$('set').style.display='none';openLink();};$('nm').value=S.nm;$('sj').value=S.sj;$('gs').value=S.goal;$('fs').value=S.f;$('bs').value=S.b;$('ls').value=S.l;$('es').value=S.e;$('sc').value=String(S.scale);$('os').value=S.off;$('snd').checked=S.snd;$('vib').checked=S.vib;sv();$('set').style.display='flex';}
 function saveSet(){
  S.nm=$('nm').value.trim();S.sj=$('sj').value.split(',').map(s=>s.trim()).filter(s=>s).join(',')||DEF.sj;
  S.goal=+$('gs').value;S.f=+$('fs').value;S.b=+$('bs').value;S.l=+$('ls').value;S.e=+$('es').value;S.scale=+$('sc').value;S.off=+$('os').value;S.snd=$('snd').checked;S.vib=$('vib').checked;
@@ -462,8 +488,8 @@ function renderRec(){
  const vals=days.map(d=>dayMin(ymd(d))),top=Math.max(S.goal*1.15,...vals,1),wd='일월화수목금토';
  $('week').innerHTML=days.map((d,i)=>`<div class="col${vals[i]>=S.goal?' ok':''}${i===6?' today':''}"><span>${vals[i]?hmShort(vals[i]):''}</span><i style="height:${vals[i]/top*120}px"></i>${i===6?'오늘':wd[d.getDay()]}</div>`).join('')+`<div class="gl" style="bottom:${S.goal/top*120+22}px"></div>`;
  const rs=REC.map((r,i)=>({...r,i})).reverse().slice(0,100);
- $('list').innerHTML=rs.length?`<table><tr><th>날짜·시간</th><th>과목</th><th>방식</th><th>집중</th><th>자리 비움</th><th>주변 소음</th><th></th></tr>`+
-  rs.map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.subj)}</td><td>${r.mode==='pomo'?'뽀모도로 '+r.n+'회':'자유'}</td><td>${hm(r.d/60)}</td><td>${r.aw}회</td><td>${r.nz!=null?r.nz+'dB':'-'}</td><td><button class="del" data-i="${r.i}">삭제</button></td></tr>`).join('')+'</table>'
+ $('list').innerHTML=rs.length?`<table><tr><th>날짜·시간</th><th>과목</th><th>방식</th><th>집중</th><th>자리 비움</th><th>주변 소음</th><th>선생님께</th><th></th></tr>`+
+  rs.map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.subj)}</td><td>${r.mode==='pomo'?'뽀모도로 '+r.n+'회':'자유'}</td><td>${hm(r.d/60)}</td><td>${r.aw}회</td><td>${r.nz!=null?r.nz+'dB':'-'}</td><td>${sentTxt(r)}</td><td><button class="del" data-i="${r.i}">삭제</button></td></tr>`).join('')+'</table>'
   :'<div class="empty">아직 기록이 없어요</div>';
 }
 const HEAD='날짜시간,과목,방식,집중시간(초),뽀모도로(회),자리비움(회),자리비움(초),평균소음(dB)';
@@ -479,6 +505,64 @@ async function importCsv(file){
   if(!r.t||isNaN(r.d)||have.has(r.t+'|'+r.subj))return;REC.push(r);have.add(r.t+'|'+r.subj);n++;});
  REC.sort((a,b)=>a.t<b.t?-1:1);LS.set('mp_rec',REC);renderRec();render();toast(`기록 ${n}개를 불러왔어요`);
 }
+
+// ---------- 우리 반 연결 · 전송 ----------
+const ERR={bad_sid:'학번은 5자리 숫자예요. (예: 2학년 3반 15번 → 20315)',wrong_code:'학번 또는 개인 코드가 맞지 않아요.',locked:'여러 번 틀려서 10분 동안 잠겼어요. 잠시 후 다시 해 주세요.',blocked:'선생님이 이 학번의 사용을 멈춰 두었어요. 선생님께 여쭤보세요.',net:'연결하지 못했어요. 인터넷 연결을 확인해 주세요.'};
+const RJ={bad_duration:'시간 범위 밖',future:'날짜 오류',too_old:'너무 오래된 기록',bad_time:'날짜 오류',bad_subject:'과목 오류',bad_mode:'방식 오류',bad_id:'기록 오류',bad:'기록 오류'};
+function sentTxt(r){if(!r.sid)return '-';if(r.sent)return '보냄';if(r.rej)return '안 받음('+(RJ[r.rej]||r.rej)+')';return '대기';}
+const pending=()=>LINK?REC.filter(r=>r.sid===LINK.sid&&!r.sent&&!r.rej):[];
+async function api(body){
+ const ac2=new AbortController(),t=setTimeout(()=>ac2.abort(),20000);
+ try{const res=await fetch(SYNC_URL,{method:'POST',body:JSON.stringify(body),signal:ac2.signal});return await res.json();}
+ catch(e){return{ok:false,error:'net'};}finally{clearTimeout(t);}
+}
+async function sync(){
+ if(!SYNC_URL||!LINK||syncing)return;const p=pending();if(!p.length){updSync();return;}
+ syncing=true;syncMsg='보내는 중…';updSync();
+ const res=await api({action:'submit',sid:LINK.sid,code:LINK.code,records:p.slice(0,50).map(r=>({id:r.id,t:r.t,subj:r.subj,mode:r.mode,d:r.d,n:r.n,aw:r.aw,aws:r.aws,nz:r.nz}))});
+ syncing=false;
+ if(res.ok){const sv=new Set(res.saved||[]),rj={};(res.rejected||[]).forEach(x=>rj[x.id]=x.reason);
+  REC.forEach(r=>{if(sv.has(r.id))r.sent=1;else if(rj[r.id])r.rej=rj[r.id];});LS.set('mp_rec',REC);syncMsg='';
+  if(pending().length)setTimeout(sync,1500);}
+ else syncMsg=res.error==='net'?'인터넷이 연결되면 자동으로 보내요':(ERR[res.error]||'보내지 못했어요')+' 설정에서 다시 연결해 주세요.';
+ updSync();
+}
+function updSync(){
+ const n=pending().length,e=$('sumsync');
+ if(e&&e.textContent){if(!n&&!syncing){e.textContent='선생님께 보냈어요';e.className='sync ok';}else if(syncMsg&&!syncing){e.textContent=syncMsg;e.className='sync';}}
+ if($('link').style.display==='flex')renderLink();
+ if($('rec').style.display==='flex')renderRec();
+}
+function linkInfoHtml(){
+ if(!SYNC_URL)return '<div class="hint">선생님이 아직 연결 주소를 설정하지 않았어요.</div>';
+ if(LINK){const n=pending().length;
+  return `<div class="okline">${esc(LINK.label)}으로 연결됨</div><div class="sync ${n?'':'ok'}">${syncing?'보내는 중…':n?`보낼 기록 ${n}개 ${syncMsg?'· '+esc(syncMsg):''}`:'모든 기록을 선생님께 보냈어요'}</div>
+   <div class="row"><button id="syncnow">지금 보내기</button><button id="unlink">연결 해제</button></div>`;}
+ return `<div class="hint">선생님께 받은 <b>학번</b>(예: 2학년 3반 15번 → 20315)과 <b>개인 코드</b>를 넣어 주세요. 코드는 친구에게 알려 주지 마세요.</div>
+  <label>학번</label><input type="text" id="lsid" inputmode="numeric" maxlength="5" placeholder="20315" autocomplete="off">
+  <label>개인 코드</label><input type="text" id="lcode" maxlength="10" placeholder="6자리" autocomplete="off" autocapitalize="characters">
+  <div class="err" id="lerr"></div><div class="row"><button class="pri" id="dolink">연결하기</button></div>`;
+}
+function renderLink(){$('linkbody').innerHTML=linkInfoHtml();}
+async function doLink(){
+ const sid=$('lsid').value.trim(),code=$('lcode').value.trim().toUpperCase();
+ if(!/^\d{5}$/.test(sid)){$('lerr').textContent=ERR.bad_sid;return;}
+ if(!code){$('lerr').textContent='개인 코드를 넣어 주세요.';return;}
+ $('dolink').disabled=true;$('lerr').textContent='확인하는 중…';
+ const res=await api({action:'register',sid,code});
+ if(!res.ok){$('dolink').disabled=false;$('lerr').textContent=(ERR[res.error]||'연결하지 못했어요.')+(res.error==='wrong_code'&&res.left!=null?` (남은 기회 ${res.left}번)`:'');return;}
+ LINK={sid,code,label:res.label};LS.set('mp_link',LINK);syncMsg='';renderLink();fillSubj();toast(`${res.label}으로 연결했어요`);
+}
+function openLink(){renderLink();$('link').style.display='flex';}
+$('linkbody').onclick=async e=>{
+ if(e.target.id==='dolink')doLink();
+ else if(e.target.id==='syncnow')sync();
+ else if(e.target.id==='unlink'){if(!await ask('연결을 해제할까요? 이 기기의 기록은 그대로 남지만, 다시 연결하려면 개인 코드가 필요해요.'))return;LINK=null;LS.set('mp_link',null);renderLink();fillSubj();}
+};
+$('linkbody').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='lcode')doLink();};
+$('linkopen').onclick=openLink;$('linkclose').onclick=()=>$('link').style.display='none';
+addEventListener('online',sync);
+setInterval(sync,5*60000);
 
 // ---------- 자리 비움 ----------
 document.addEventListener('visibilitychange',()=>{
