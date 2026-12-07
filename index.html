@@ -81,6 +81,22 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;paddi
 .rk .flame{transform-origin:12px 16px;animation:fl .18s infinite alternate}
 .rk.idle .flame{display:none}
 @keyframes fl{to{transform:scaleX(1.35)}}
+/* 비행 화면 */
+body.flying main,body.flying::before,body.flying::after{display:none}
+#fly{display:none;position:fixed;inset:0;z-index:0}
+body.flying #fly{display:block}
+#flycv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fmsg{position:absolute;left:50%;top:19%;transform:translateX(-50%);font-size:min(6vh,5vw);text-align:center;white-space:nowrap;pointer-events:none;color:var(--ink)}
+#fmsg small{display:block;font-size:.45em;color:var(--mut);margin-top:6px}
+.fhud{position:absolute;left:16px;right:16px;bottom:16px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr 2fr;gap:12px}
+.fcard{background:rgba(21,31,64,.92);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;font-size:15px;color:var(--mut);white-space:nowrap}
+.fcard b{display:block;color:var(--ink);font-weight:400;font-size:min(4.2vh,3vw);margin-top:2px}
+.fcard b small{font-size:.5em;color:var(--mut);margin-left:4px}
+.fcard .row{display:flex;justify-content:space-between;gap:10px}
+.fbar{height:8px;border-radius:4px;background:var(--bg3);margin-top:8px;overflow:hidden}
+.fbar i{display:block;height:100%;width:0;background:var(--c)}
+#fdist{color:var(--acc)}#fdb{color:var(--c)}
+#flybtn.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 /* 창 */
 .ov{position:fixed;inset:0;background:rgba(8,12,28,.8);display:none;align-items:center;justify-content:center;z-index:6}
 .box{background:var(--bg2);border:1.5px solid var(--line);padding:26px 28px;border-radius:18px;width:min(92vw,580px);font-size:19px;max-height:94vh;overflow:auto}
@@ -135,9 +151,9 @@ td.cls{font-size:22px}
 /* 결과 카드 */
 #sum .box{text-align:center;width:min(92vw,640px)}
 #sum h2{margin:4px 0 6px;font-size:34px;font-weight:400}
-.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:18px 0}
 .sgrid div{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px 6px;font-size:15px;color:var(--mut)}
-.sgrid b{display:block;font-size:28px;color:var(--ink);margin-top:6px;font-weight:400}
+.sgrid b{display:block;font-size:24px;color:var(--ink);margin-top:6px;font-weight:400;white-space:nowrap}
 .arrive{font-size:26px;color:var(--acc);margin:10px 0}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:21px;padding:13px 24px;border-radius:12px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9;white-space:nowrap}
 /* 시작 화면 */
@@ -152,7 +168,7 @@ td.cls{font-size:22px}
 #startmsg{font-size:18px;color:var(--mut);max-width:640px;line-height:1.6;font-family:system-ui,"Noto Sans KR",sans-serif}
 #startmsg.err{color:#ffb4b4}
 @media (prefers-reduced-motion:reduce){.orbit,.hero .rkbig,.warnb.w,.rk .flame,#badge.on::before{animation:none}}
-@media (orientation:portrait){main{flex-direction:column;justify-content:flex-start;padding-top:2vh}.side{width:92vw}#gauge{--s:62vw}#num{font-size:13vw}header{flex-wrap:wrap}#msg{font-size:6vw}.map{grid-template-columns:56px minmax(0,1fr)}.map .li{display:none}}
+@media (orientation:portrait){.fhud{grid-template-columns:repeat(2,minmax(0,1fr))}.fhud .fnext{grid-column:1/-1}.fcard b{font-size:5vw}main{flex-direction:column;justify-content:flex-start;padding-top:2vh}.side{width:92vw}#gauge{--s:62vw}#num{font-size:13vw}header{flex-wrap:wrap}#msg{font-size:6vw}.map{grid-template-columns:56px minmax(0,1fr)}.map .li{display:none}}
 </style></head><body class="pre">
 <canvas id="stars"></canvas>
 
@@ -169,7 +185,7 @@ td.cls{font-size:22px}
   <select id="cls"></select>
   <button id="go">▶ 측정 시작</button>
   <button id="recbtn">우주 지도</button>
-  <button id="flybtn">우주 비행</button>
+  <button id="flybtn">비행 화면</button>
   <button id="setbtn">설정</button>
   <button id="fsbtn" class="ib" aria-label="전체화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
  </div>
@@ -196,6 +212,17 @@ td.cls{font-size:22px}
   <canvas id="cv"></canvas>
  </div>
 </main>
+<div id="fly">
+ <canvas id="flycv"></canvas>
+ <div id="fmsg"></div>
+ <div class="fhud">
+  <div class="fcard">비행 거리<b><span id="fdist">0</span><small>km</small></b></div>
+  <div class="fcard">속도<b><span id="fspd">0</span><small>km/s</small></b><div class="fbar"><i id="fsbar"></i></div></div>
+  <div class="fcard">교실 소음<b><span id="fdb">–</span><small>dB</small></b></div>
+  <div class="fcard">측정 시간<b id="ftime">–</b><span id="frc"></span></div>
+  <div class="fcard fnext"><div class="row"><span>다음 행성</span><span id="fleft"></span></div><div class="row"><b id="fnext">달</b><span id="fbest"></span></div><div class="fbar"><i id="fnbar" style="background:var(--acc)"></i></div></div>
+ </div>
+</div>
 
 <!-- 설정 -->
 <div class="ov" id="set"><div class="box">
@@ -216,6 +243,7 @@ td.cls{font-size:22px}
  <label><span>빨간불이 쌓이면 정리 수업으로 전환</span><input type="checkbox" id="swc" style="width:28px;height:28px"></label>
  <label><span>전환 기준 (빨간불 횟수)</span><span id="nv"></span></label><input type="range" id="ns" min="3" max="10">
  <div class="hint" id="nhint"></div>
+ <label><span>비행 화면 차분 모드 (별이 천천히 흘러요)</span><input type="checkbox" id="calm" style="width:28px;height:28px"></label>
  <label><span>빨간불일 때 알림음</span><input type="checkbox" id="bp" style="width:28px;height:28px"></label>
  <div class="row"><button id="setcancel">취소</button><button class="blue" id="setsave">저장</button></div>
 </div></div>
@@ -273,7 +301,7 @@ td.cls{font-size:22px}
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
-const DEF={cl:'1-1,1-2,1-3,1-4,2-1,2-2,2-3,2-4,3-1,3-2,3-3,3-4',y:50,r:62,off:100,beep:false,per:10,scale:0.5,sw:true,swN:5,sname:'',season:''};
+const DEF={cl:'1-1,1-2,1-3,1-4,2-1,2-2,2-3,2-4,3-1,3-2,3-3,3-4',y:50,r:62,off:100,beep:false,per:10,scale:0.5,sw:true,swN:5,sname:'',season:'',calm:true};
 const MAX_MIN=90,MIN_SAVE_SEC=60,COMBO_MS=300000;
 const COL={g:'#34d399',y:'#fbbf24',r:'#fb7185'};
 const MSG={g:'조용해요',y:'조금 시끄러워요',r:'너무 시끄러워요!'};
@@ -286,11 +314,16 @@ const PL=[
  {n:'천왕성',m:300,s:30,c:'radial-gradient(circle at 35% 35%,#cffafe,#06b6d4)'},
  {n:'해왕성',m:420,s:30,c:'radial-gradient(circle at 35% 35%,#93c5fd,#1e3a8a)'},
  {n:'명왕성',m:560,s:16,c:'radial-gradient(circle at 35% 35%,#fde7d4,#a8794f)'}];
+// 우주 비행: 조용할수록 빠르게 (같은 측정에서 거리 누적)
+const VMAX=100;
+const FP=[{n:'달',d:20000,r:26,c:'#d6d3cc'},{n:'화성',d:50000,r:34,c:'#e0794a'},{n:'목성',d:100000,r:70,c:'#d9a066',band:1},{n:'토성',d:160000,r:56,c:'#e8c97a',ring:1},
+ {n:'천왕성',d:230000,r:46,c:'#7fd6d0'},{n:'해왕성',d:320000,r:46,c:'#4f6fd6'},{n:'명왕성',d:420000,r:20,c:'#c9a585'}];
 const ROCKET=(idle)=>`<svg class="rk${idle?' idle':''}" viewBox="0 0 64 32" aria-hidden="true"><path class="flame" d="M13 11 L1 16 L13 21 Z" fill="#f97316"/><path class="flame" d="M13 13 L6 16 L13 19 Z" fill="#fde047"/><path d="M14 22 l-5 7 h9 l6 -7z M14 10 l-5 -7 h9 l6 7z" fill="#ef4444"/><path d="M12 9 h28 c10 0 18 3 23 7 c-5 4 -13 7 -23 7 h-28 z" fill="#e2e8f0"/><path d="M12 9 h4 v14 h-4z" fill="#94a3b8"/><circle cx="42" cy="16" r="4.2" fill="#0ea5e9" stroke="#0b1020" stroke-width="1.5"/></svg>`;
 
 let S=Object.assign({},DEF,LS.get('nm_set',{}));
 let REC=LS.get('nm_rec',[]).map(norm);
 let USE=LS.get('nm_use',[]);
+let fv=0,flying=false,passing=[],parts=[];
 let ses=null,level=0,state='g',hist=[],ac=null,an=null,buf=null,wake=null,lastT=0,tab='map';
 
 function norm(r){if(r.q==null)r.q=Math.round(r.d*r.gp/100);if(r.b==null)r.b=0;if(r.fr==null)r.fr=Math.round(r.q/S.per);if(r.ms==null)r.ms=0;return r;}
@@ -350,14 +383,101 @@ function loop(){
  const db=Math.max(0,20*Math.log10(Math.sqrt(s/buf.length)+1e-9)+S.off);
  level=level*0.7+db*0.3;
  const now=performance.now(),dt=Math.min(now-lastT,2000);lastT=now;
+ flightTick(dt);
  if(ses)updSes(dt);
  render();
+}
+
+// ---------- 우주 비행 ----------
+const km=n=>Math.floor(n).toLocaleString('ko-KR');
+function targetSpeed(x){
+ if(x>=S.r)return 0;                                   // 빨간불: 엔진 정지
+ const floor=Math.max(25,S.y-15);
+ const q=Math.min(1,Math.max(0,(S.r-x)/(S.r-floor)));  // 0(빨강 직전) ~ 1(아주 조용)
+ return VMAX*(0.08+0.92*q*q);
+}
+const nextFP=d=>FP.find(p=>p.d>d)||null;
+const prevFP=d=>{let p=0;for(const x of FP)if(x.d<=d)p=x.d;return p;};
+const bestFly=c=>Math.max(0,...REC.filter(r=>r.c===c).map(r=>r.fd||0));
+function flightTick(dt){
+ const tv=ses?targetSpeed(level):VMAX*.04,k=dt/1000;
+ fv+=(tv-fv)*Math.min(1,k*(tv<fv?2.5:1.2));
+ if(!ses)return;
+ ses.dist=(ses.dist||0)+fv*k;ses.fp=ses.fp||[];
+ for(const p of FP)if(ses.dist>=p.d&&!ses.fp.includes(p.n)){ses.fp.push(p.n);if(flying)passing.push({p,x:fW+p.r*2,y:fH*(.27+Math.random()*.07)});toast(`우주 비행: ${p.n} 도착!`);}
+}
+const fcv=document.getElementById('flycv'),fx=fcv.getContext('2d');
+let fW=0,fH=0,fstars=[],flastT=0;
+function fresize(){const d=window.devicePixelRatio||1;fW=innerWidth;fH=innerHeight;fcv.width=fW*d;fcv.height=fH*d;fx.setTransform(d,0,0,d,0,0);
+ fstars=[];for(let l=0;l<3;l++){const n=Math.round(fW*fH/(9000-l*2500));for(let i=0;i<n;i++)fstars.push({x:Math.random()*fW,y:Math.random()*fH,l,r:.6+l*.5+Math.random()*.5,c:Math.random()<.85?'#f3ead8':['#f2c14e','#9fb3ff','#f2994a'][i%3]});}}
+addEventListener('resize',()=>{if(flying)fresize();});
+function fplanet(p,cx,cy,label){
+ const R=p.r,x=fx;
+ const ring=(a,b)=>{x.save();x.translate(cx,cy);x.rotate(-.25);x.strokeStyle='#f3ead8';x.lineWidth=4;x.beginPath();x.ellipse(0,0,R*1.9,R*.45,0,a,b);x.stroke();x.restore();};
+ if(p.ring)ring(Math.PI,2*Math.PI);
+ x.fillStyle=p.c;x.beginPath();x.arc(cx,cy,R,0,6.283);x.fill();
+ x.save();x.beginPath();x.arc(cx,cy,R,0,6.283);x.clip();
+ if(p.band){x.fillStyle='rgba(120,60,20,.28)';[-.45,-.1,.3].forEach((k,i)=>x.fillRect(cx-R,cy+k*R,R*2,R*(.14+i*.03)));}
+ x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.arc(cx+R*.35,cy+R*.3,R*1.05,0,6.283);x.arc(cx-R*.2,cy-R*.15,R*1.05,0,6.283,true);x.fill('evenodd');
+ x.fillStyle='rgba(0,0,0,.1)';x.beginPath();x.arc(cx-R*.3,cy+R*.25,R*.18,0,6.283);x.arc(cx+R*.25,cy-R*.35,R*.12,0,6.283);x.fill();x.restore();
+ if(p.ring)ring(0,Math.PI);
+ if(label){x.fillStyle='#f3ead8';x.font='22px Jua, sans-serif';x.textAlign='center';x.fillText(label,cx,cy+R+34);}
+}
+const ROCK=new Path2D('M12 9 h28 c10 0 18 3 23 7 c-5 4 -13 7 -23 7 h-28 z'),FIN=new Path2D('M14 22 l-5 7 h9 l6 -7z M14 10 l-5 -7 h9 l6 7z');
+function frocket(cx,cy,sc,flame,shake){
+ const x=fx;x.save();x.translate(cx+(shake?(Math.random()-.5)*4:0),cy+(shake?(Math.random()-.5)*4:0));x.scale(sc,sc);x.translate(-32,-16);
+ if(flame>.03){const L=6+flame*34,j=still?0:Math.random()*4;x.fillStyle='#f97316';x.beginPath();x.moveTo(13,10);x.lineTo(13-L-j,16);x.lineTo(13,22);x.fill();
+  x.fillStyle='#fde047';x.beginPath();x.moveTo(13,12.5);x.lineTo(13-L*.55-j/2,16);x.lineTo(13,19.5);x.fill();}
+ x.fillStyle='#ef4444';x.fill(FIN);x.fillStyle='#e2e8f0';x.fill(ROCK);x.fillStyle='#94a3b8';x.fillRect(12,9,4,14);
+ x.fillStyle='#0ea5e9';x.strokeStyle='#0b1020';x.lineWidth=1.5;x.beginPath();x.arc(42,16,4.2,0,6.283);x.fill();x.stroke();x.restore();
+}
+function fdraw(now){
+ if(!flying)return;
+ const dt=Math.min(.1,(now-(flastT||now))/1000);flastT=now;
+ const st=stOf(level),x=fx,calm=S.calm,sp=fv*(calm?1.1:3.2);
+ x.fillStyle='#0e1630';x.fillRect(0,0,fW,fH);
+ x.fillStyle='#121b3a';x.beginPath();x.arc(fW*.92,fH*1.18,fH*.55,0,6.283);x.fill();
+ for(const s of fstars){const k=[.25,.55,1][s.l];s.x-=sp*k*dt+(still?0:.02*k);if(s.x<-4){s.x=fW+4;s.y=Math.random()*fH;}
+  x.globalAlpha=.35+s.l*.25;x.fillStyle=s.c;
+  if(!calm&&fv>45&&s.l===2)x.fillRect(s.x,s.y,Math.min(40,fv*.25),s.r);else{x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill();}}
+ x.globalAlpha=1;
+ for(const q of passing){q.x-=Math.max(sp*.4,18)*dt;fplanet(q.p,q.x,q.y,q.p.n+' 통과');}
+ passing=passing.filter(q=>q.x>-q.p.r*3);
+ const cx=fW*.36,cy=fH*.56+(still?0:Math.sin(now/600)*6),sc=Math.min(fW,fH)/220;
+ if(ses&&fv>3&&!still&&Math.random()<fv/(calm?140:60))parts.push({x:cx-30*sc,y:cy+(Math.random()-.5)*8*sc,vx:-60-fv*(calm?1:2),life:1});
+ for(const p of parts){p.x+=p.vx*dt;p.life-=dt*1.6;x.globalAlpha=Math.max(0,p.life)*.6;x.fillStyle='#f3ead8';x.beginPath();x.arc(p.x,p.y,2.2*sc*p.life+1,0,6.283);x.fill();}
+ x.globalAlpha=1;parts=parts.filter(p=>p.life>0);
+ frocket(cx,cy,sc,ses?(st==='r'?0:fv/VMAX):.1,ses&&st==='r');
+ const d=ses?(ses.dist||0):0,nx=nextFP(d),pd=prevFP(d);
+ if(ses&&nx){const t=(d-pd)/(nx.d-pd);x.globalAlpha=.25+.6*t;fplanet({...nx,r:nx.r*(.25+.6*t)},fW*.86,fH*.33,'');x.globalAlpha=1;}
+ // 계기판
+ $('fdist').textContent=km(d);$('fspd').textContent=Math.round(fv);$('fsbar').style.width=(fv/VMAX*100)+'%';$('fdb').textContent=an?Math.round(level):'–';
+ const t=ses?(ses.g+ses.y+ses.r)/1000:0;$('ftime').textContent=ses?mmss(t):'–';
+ $('frc').textContent=ses?(S.sw?`빨간불 ${ses.rc}/${S.swN}`:`빨간불 ${ses.rc}회`):'';
+ $('fnext').textContent=nx?nx.n:'태양계 끝';$('fleft').textContent=nx?`${km(nx.d-d)} km 남음`:'';$('fnbar').style.width=(nx?(d-pd)/(nx.d-pd)*100:100)+'%';
+ const c=ses?ses.c:$('cls').value,b=c?bestFly(c):0;$('fbest').textContent=b?`반 최고 ${km(b)} km`:'';
+ const m=$('fmsg'),k2=stg(S.swN);
+ if(!ses){m.innerHTML='반을 고르고 [측정 시작]을 눌러요<small>조용할수록 로켓이 빨라져요</small>';m.style.color='var(--ink)';}
+ else if(st==='r'){m.innerHTML=`엔진 정지!<small>${S.sw?`빨간불 ${ses.rc}/${S.swN} · `:''}쉿, 조용해지면 다시 날아가요</small>`;m.style.color='var(--r)';}
+ else if(S.sw&&ses.rc>=k2.w){m.innerHTML='경고! 한 번 더 빨간불이면<small>자습이 끝나고 정리 수업으로 바뀌어요</small>';m.style.color='var(--r)';}
+ else if(passing.length){m.innerHTML='';}
+ else if(st==='y'){m.innerHTML='속도가 떨어지고 있어요<small>조금만 더 조용히</small>';m.style.color='var(--y)';}
+ else if(S.sw&&ses.rc>=k2.c){m.innerHTML=`주의 · 빨간불 ${ses.rc}회<small>${S.swN-ses.rc}번 더 켜지면 정리 수업으로 바뀌어요</small>`;m.style.color='var(--y)';}
+ else if(fv>VMAX*.85){m.innerHTML='최고 속도!<small>이대로 계속</small>';m.style.color='var(--g)';}
+ else m.innerHTML='';
+ requestAnimationFrame(fdraw);
+}
+function setFly(on){
+ flying=on;document.body.classList.toggle('flying',on);
+ $('flybtn').textContent=on?'측정 화면':'비행 화면';$('flybtn').classList.toggle('on',on);
+ LS.set('nm_view',on?'fly':'meter');
+ if(on){passing=[];fresize();flastT=0;requestAnimationFrame(fdraw);}
 }
 
 // ---------- 측정(수업) ----------
 function startSes(c){
  const n=Date.now();
- ses={c,t:nowStr(),start:n,sum:0,g:0,y:0,r:0,max:0,rc:0,prev:'g',lre:0,streak:n,saved:0,bonus:0,cb:0,ms:0,rs:0,rcd:0};
+ ses={c,t:nowStr(),start:n,sum:0,g:0,y:0,r:0,max:0,rc:0,prev:'g',lre:0,streak:n,saved:0,bonus:0,cb:0,ms:0,rs:0,rcd:0,dist:0,fp:[]};
  LS.set('nm_ses',ses);keepAwake();
 }
 function updSes(dt){
@@ -381,7 +501,7 @@ function finish(x,sw){
  if(tot/1000<MIN_SAVE_SEC)return null;
  const q=Math.round(x.g/1000);
  const r={t:x.t,c:x.c,d:Math.round(tot/1000),avg:+(x.sum/tot).toFixed(1),max:+x.max.toFixed(1),gp:pct(x,x.g),yp:pct(x,x.y),rp:pct(x,x.r),rc:x.rc,
-  q,b:Math.round((x.bonus||0)/1000),fr:Math.round(q/S.per),ms:Math.round((x.ms||0)/1000),sw:sw?1:0};
+  q,b:Math.round((x.bonus||0)/1000),fr:Math.round(q/S.per),ms:Math.round((x.ms||0)/1000),sw:sw?1:0,fd:Math.round(x.dist||0)};
  REC.push(r);LS.set('nm_rec',REC);return r;
 }
 function endSes(sw){
@@ -402,10 +522,12 @@ function showSummary(r,before){
  $('sumrk').innerHTML=ROCKET(false);
  $('sumtitle').textContent=r.sw?`${r.c} 로켓 귀환 · 정리 수업 전환`:`${r.c} 로켓 발사 완료!`;
  $('sumsub').textContent=`${r.t} · ${Math.round(r.d/60)}분 자습`;
- $('sumgrid').innerHTML=[['조용 비율',r.gp+'%'],['연료',`+${minTxt(fuelOf(r))}`],['자유시간',`+${mmss(r.fr)}`],['빨간불',r.rc+'회']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+ $('sumgrid').innerHTML=[['조용 비율',r.gp+'%'],['연료',`+${minTxt(fuelOf(r))}`],['자유시간',`+${mmss(r.fr)}`],['빨간불',r.rc+'회'],['비행 거리',km(r.fd||0)+' km']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
  const arr=[];for(let i=w0.i+1;i<=w1.i;i++)arr.push(PL[i].n);
  $('sumarr').textContent=arr.length?`${arr.join(', ')} 도착!`:(w1.next?`${w1.next}까지 ${minTxt(w1.left)} 남았어요`:'태양계 끝까지 왔어요!');
  if(r.b)$('sumsub').textContent+=` · 연속 보너스 +${r.b/60}분 포함`;
+ const lastFP=FP.filter(p=>p.d<=(r.fd||0)).pop(),pb=Math.max(0,...REC.filter(x=>x!==r&&x.c===r.c).map(x=>x.fd||0));
+ if(r.fd)$('sumarr').textContent='우주 지도: '+$('sumarr').textContent+` · 우주 비행: ${lastFP?lastFP.n+'까지 ':''}${km(r.fd)} km${pb&&r.fd>pb?' (반 최고 기록!)':''}`;
  $('sum').style.display='flex';
 }
 
@@ -436,7 +558,7 @@ function render(){
  let live=0;
  if(ses){
   const now=Date.now(),t=ses.g+ses.y+ses.r,sl=now-ses.streak;
-  $('cls').disabled=true;$('flybtn').disabled=true;go.textContent='■ 측정 종료';go.className='stop';
+  $('cls').disabled=true;go.textContent='■ 측정 종료';go.className='stop';
   b.textContent=`${ses.c} 탐사 중`;b.className='on';
   $('el').textContent=mmss(t/1000);$('gp').textContent=pct(ses,ses.g)+'%';$('rc').textContent=S.sw?`${ses.rc}/${S.swN}`:ses.rc+'회';$('st').textContent=mmss(sl/1000);
   const wb=$('warnb'),k=stg(S.swN),left=S.swN-ses.rc;
@@ -447,7 +569,7 @@ function render(){
   $('fu').textContent='+'+minTxt(live);$('fr').textContent='+'+mmss(ses.g/1000/S.per);
   $('combo').textContent=`보너스까지 ${mmss((COMBO_MS-sl%COMBO_MS)/1000)}`;
  }else{
-  $('cls').disabled=false;$('flybtn').disabled=false;go.textContent='▶ 측정 시작';go.className='';
+  $('cls').disabled=false;go.textContent='▶ 측정 시작';go.className='';
   b.textContent='측정 대기';b.className='';
   ['el','gp','rc','st','fu','fr'].forEach(k=>$(k).textContent='–');$('combo').textContent='';$('warnb').className='warnb';
  }
@@ -489,7 +611,7 @@ let STARS=[],lastS=0;
 function initStars(){const c=$('stars'),d=window.devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;const cols=['#f3ead8','#f3ead8','#f2c14e','#9fb3ff'];
  STARS=Array.from({length:Math.round(innerWidth*innerHeight/7500)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:(Math.random()*1.1+.4)*d,p:Math.random()*6.28,s:.4+Math.random()*1.4,c:cols[Math.random()<.8?0:1+Math.floor(Math.random()*3)]}));}
 function stars(t){
- if(!lastS||t-lastS>70){lastS=t;const c=$('stars'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+ if(!flying&&(!lastS||t-lastS>70)){lastS=t;const c=$('stars'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
   for(const s of STARS){x.globalAlpha=still?.6:.2+.6*Math.abs(Math.sin(s.p+t/1000*s.s*.6));x.fillStyle=s.c;x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill();}}
  if(!still)requestAnimationFrame(stars);
 }
@@ -514,11 +636,11 @@ function sv(){
  $('pv').textContent=$('ps').value+'분';const n=+$('ns').value;$('nv').textContent=n+'회';
  $('nhint').textContent=`빨간불 ${stg(n).c}회 주의 → ${stg(n).w}회 경고 → ${n}회 정리 수업으로 전환. 빨간불은 1초 이상 이어질 때만 세요(책 떨어지는 소리 같은 순간 소음은 제외).`;
 }
-function openSet(){$('cl').value=S.cl;$('ys').value=S.y;$('rs').value=S.r;$('os').value=S.off;$('bp').checked=S.beep;$('ps').value=S.per;$('swc').checked=S.sw;$('ns').value=S.swN;$('sc').value=String(S.scale);$('sn').value=S.sname;sv();$('set').style.display='flex';}
+function openSet(){$('cl').value=S.cl;$('ys').value=S.y;$('rs').value=S.r;$('os').value=S.off;$('bp').checked=S.beep;$('ps').value=S.per;$('swc').checked=S.sw;$('ns').value=S.swN;$('calm').checked=S.calm!==false;$('sc').value=String(S.scale);$('sn').value=S.sname;sv();$('set').style.display='flex';}
 function saveSet(){
  S.cl=$('cl').value.split(',').map(s=>s.trim()).filter(s=>s).join(',')||DEF.cl;
  S.y=+$('ys').value;S.r=+$('rs').value;S.off=+$('os').value;S.beep=$('bp').checked;
- S.per=+$('ps').value;S.sw=$('swc').checked;S.swN=+$('ns').value;S.scale=+$('sc').value;S.sname=$('sn').value.trim();
+ S.per=+$('ps').value;S.sw=$('swc').checked;S.calm=$('calm').checked;S.swN=+$('ns').value;S.scale=+$('sc').value;S.sname=$('sn').value.trim();
  LS.set('nm_set',S);fillClasses();drawZones();$('set').style.display='none';toast('설정을 저장했어요');
 }
 
@@ -541,8 +663,8 @@ function renderMap(){
 }
 function renderList(){
  const gd=$('grd').value,rs=REC.map((r,i)=>({...r,i})).filter(r=>!gd||gradeOf(r.c)===gd).reverse().slice(0,100);
- $('list').innerHTML=rs.length?`<table><tr><th>날짜·시간</th><th>반</th><th>시간</th><th>조용 비율</th><th>연료</th><th>자유시간</th><th>평균</th><th>빨간불</th><th></th></tr>`+
-  rs.map(r=>`<tr><td>${esc(r.t)}</td><td class="cls">${esc(r.c)}${r.sw?'<span class="tag">전환</span>':''}</td><td>${Math.round(r.d/60)}분</td><td>${r.gp}%</td><td>${minTxt(fuelOf(r))}</td><td>+${mmss(r.fr)}</td><td>${r.avg} dB</td><td>${r.rc}회</td><td><button class="del" data-i="${r.i}">삭제</button></td></tr>`).join('')+'</table>'
+ $('list').innerHTML=rs.length?`<table><tr><th>날짜·시간</th><th>반</th><th>시간</th><th>조용 비율</th><th>연료</th><th>자유시간</th><th>평균</th><th>빨간불</th><th>비행 거리</th><th></th></tr>`+
+  rs.map(r=>`<tr><td>${esc(r.t)}</td><td class="cls">${esc(r.c)}${r.sw?'<span class="tag">전환</span>':''}</td><td>${Math.round(r.d/60)}분</td><td>${r.gp}%</td><td>${minTxt(fuelOf(r))}</td><td>+${mmss(r.fr)}</td><td>${r.avg} dB</td><td>${r.rc}회</td><td>${r.fd?km(r.fd)+' km':'-'}</td><td><button class="del" data-i="${r.i}">삭제</button></td></tr>`).join('')+'</table>'
   :'<div class="empty">기록 없음</div>';
 }
 function renderRec(){
@@ -552,9 +674,9 @@ function renderRec(){
 }
 function openRec(t){tab=t||tab;if(!$('grd').value&&$('cls').value)$('grd').value=gradeOf($('cls').value);$('rec').style.display='flex';renderRec();}
 
-const HEAD='날짜시간,반,측정시간(초),평균소음(dB),최고소음(dB),조용비율(%),보통비율(%),시끄러움비율(%),빨간불횟수,조용시간(초),보너스연료(초),자유시간적립(초),최장연속조용(초),정리수업전환';
+const HEAD='날짜시간,반,측정시간(초),평균소음(dB),최고소음(dB),조용비율(%),보통비율(%),시끄러움비율(%),빨간불횟수,조용시간(초),보너스연료(초),자유시간적립(초),최장연속조용(초),정리수업전환,비행거리(km)';
 function csv(){
- const rows=REC.map(r=>[r.t,r.c,r.d,r.avg,r.max,r.gp,r.yp,r.rp,r.rc,r.q,r.b,r.fr,r.ms,r.sw?1:0].join(','));
+ const rows=REC.map(r=>[r.t,r.c,r.d,r.avg,r.max,r.gp,r.yp,r.rp,r.rc,r.q,r.b,r.fr,r.ms,r.sw?1:0,r.fd||0].join(','));
  const blob=new Blob(['﻿'+[HEAD,...rows].join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='우주탐사대_소음기록_'+ymd(new Date())+'.csv';
  document.body.appendChild(a);a.click();a.remove();
@@ -564,7 +686,7 @@ async function importCsv(file){
  const have=new Set(REC.map(r=>r.t+'|'+r.c));let n=0;
  txt.split(/\r?\n/).slice(1).forEach(l=>{const a=l.split(',');if(a.length<9)return;
   const r={t:a[0],c:a[1],d:+a[2],avg:+a[3],max:+a[4],gp:+a[5],yp:+a[6],rp:+a[7],rc:+a[8]};
-  if(a.length>=13)Object.assign(r,{q:+a[9],b:+a[10],fr:+a[11],ms:+a[12]});if(a.length>=14)r.sw=+a[13]?1:0;
+  if(a.length>=13)Object.assign(r,{q:+a[9],b:+a[10],fr:+a[11],ms:+a[12]});if(a.length>=14)r.sw=+a[13]?1:0;if(a.length>=15)r.fd=+a[14]||0;
   if(!r.t||isNaN(r.d)||have.has(r.t+'|'+r.c))return;REC.push(norm(r));have.add(r.t+'|'+r.c);n++;});
  REC.sort((a,b)=>a.t<b.t?-1:1);LS.set('nm_rec',REC);renderRec();toast(`기록 ${n}개를 불러왔어요`);
 }
@@ -572,7 +694,7 @@ async function importCsv(file){
 // ---------- 버튼 연결 ----------
 $('bigrk').innerHTML=ROCKET(false);$('logork').innerHTML=ROCKET(true);$('swrk').innerHTML=ROCKET(false);
 $('micbtn').onclick=startMic;
-$('flybtn').onclick=()=>{location.href='flight.html';};
+$('flybtn').onclick=()=>setFly(!flying);
 $('go').onclick=toggleRun;
 $('setbtn').onclick=openSet;
 $('setcancel').onclick=()=>$('set').style.display='none';
@@ -598,6 +720,7 @@ $('list').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;const 
 
 // ---------- 시작 ----------
 fillClasses();drawZones();
+if(location.hash==='#fly'||LS.get('nm_view',null)==='fly')setFly(true);
 const old=LS.get('nm_ses',null);
 if(old){LS.set('nm_ses',null);const r=finish(old);if(r)setTimeout(()=>toast(`중간에 끊긴 ${r.c} 측정을 거기까지 저장했어요`),500);}
 }
