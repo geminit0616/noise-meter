@@ -31,6 +31,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:14p
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 button,select,input[type=number]{font:inherit;font-size:19px;padding:10px 18px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--ink);min-height:46px;cursor:pointer}
 button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button svg{width:22px;height:22px;display:block}
 .ib{padding:10px 12px}
@@ -168,6 +169,7 @@ td.cls{font-size:22px}
   <select id="cls"></select>
   <button id="go">▶ 측정 시작</button>
   <button id="recbtn">우주 지도</button>
+  <button id="flybtn">우주 비행</button>
   <button id="setbtn">설정</button>
   <button id="fsbtn" class="ib" aria-label="전체화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
  </div>
@@ -434,7 +436,7 @@ function render(){
  let live=0;
  if(ses){
   const now=Date.now(),t=ses.g+ses.y+ses.r,sl=now-ses.streak;
-  $('cls').disabled=true;go.textContent='■ 측정 종료';go.className='stop';
+  $('cls').disabled=true;$('flybtn').disabled=true;go.textContent='■ 측정 종료';go.className='stop';
   b.textContent=`${ses.c} 탐사 중`;b.className='on';
   $('el').textContent=mmss(t/1000);$('gp').textContent=pct(ses,ses.g)+'%';$('rc').textContent=S.sw?`${ses.rc}/${S.swN}`:ses.rc+'회';$('st').textContent=mmss(sl/1000);
   const wb=$('warnb'),k=stg(S.swN),left=S.swN-ses.rc;
@@ -445,7 +447,7 @@ function render(){
   $('fu').textContent='+'+minTxt(live);$('fr').textContent='+'+mmss(ses.g/1000/S.per);
   $('combo').textContent=`보너스까지 ${mmss((COMBO_MS-sl%COMBO_MS)/1000)}`;
  }else{
-  $('cls').disabled=false;go.textContent='▶ 측정 시작';go.className='';
+  $('cls').disabled=false;$('flybtn').disabled=false;go.textContent='▶ 측정 시작';go.className='';
   b.textContent='측정 대기';b.className='';
   ['el','gp','rc','st','fu','fr'].forEach(k=>$(k).textContent='–');$('combo').textContent='';$('warnb').className='warnb';
  }
@@ -570,6 +572,7 @@ async function importCsv(file){
 // ---------- 버튼 연결 ----------
 $('bigrk').innerHTML=ROCKET(false);$('logork').innerHTML=ROCKET(true);$('swrk').innerHTML=ROCKET(false);
 $('micbtn').onclick=startMic;
+$('flybtn').onclick=()=>{location.href='flight.html';};
 $('go').onclick=toggleRun;
 $('setbtn').onclick=openSet;
 $('setcancel').onclick=()=>$('set').style.display='none';
